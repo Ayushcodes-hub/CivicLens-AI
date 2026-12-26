@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-const API="http://127.0.0.1:8000";
+const API=(import.meta as any).env.VITE_API_URL||"http://127.0.0.1:8000";
 const L:any={introduced:"Introduced",in_committee:"In committee",passed_house:"Passed House",passed_senate:"Passed Senate",passed_both:"Sent to President",enacted:"Became law",vetoed:"Vetoed",in_progress:"In progress",unclassified:"Not classified"};
 const NOW=Math.floor((new Date(Date.now()-172800000).getFullYear()-1789)/2)+1; const TABS=["Today","Live tracker","Bills","Laws","Members","AI research","Contact","Learn"];
 

@@ -34,7 +34,7 @@ button:hover{transform:translateY(-3px);box-shadow:0 6px 14px #102d4c33}
 </style>
 <script>
 (function(){
-var API='http://127.0.0.1:8000';
+var API='%VITE_API_URL%';if(API.charAt(0)==='%')API='http://127.0.0.1:8000';
 function el(tag,text,parent){var e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
 function flip(){var old=document.getElementById('cl-flip');if(old)old.remove();var f=el('div','',document.body);f.id='cl-flip';setTimeout(function(){f.remove()},750)}
 function close(){var p=document.querySelector('.cl');if(p)p.remove()}
