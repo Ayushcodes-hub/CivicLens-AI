@@ -1,4 +1,4 @@
-# 🏛️ CivicLens AI
+# 🏛️ CivicLens-AI
 ### Agentic-Style Legislative Intelligence • Congressional Research • AI-Powered Policy Analysis
 
 <p align="center">
