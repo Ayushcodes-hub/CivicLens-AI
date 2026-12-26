@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="theme-color" content="#102d4c"/>
+<meta name="description" content="CivicLens AI - Live US Congressional Legislative Intelligence"/>
+<title>CivicLens AI | American Legislative Intelligence</title>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+<!-- CL-START -->
+<style>
+body,#root>div{background:#f6efdc!important}
+body{border-top:8px double #8b1e2d}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif!important;color:#102d4c}
+button{transition:transform .2s,box-shadow .2s}
+button:hover{transform:translateY(-3px);box-shadow:0 6px 14px #102d4c33}
+#cl-bar{position:fixed;right:14px;bottom:14px;z-index:9000;display:flex;gap:6px}
+#cl-bar button,.cl button{background:#102d4c;color:#fff;border:1px solid #c9a227;border-radius:6px;padding:9px 13px;cursor:pointer}
+.cl{position:fixed;inset:5vh 4vw;z-index:9001;background:#fffaf0;color:#1c1c1c;border:3px double #102d4c;border-radius:4px 16px 16px 4px;box-shadow:-10px 0 0 #8b1e2d,0 25px 60px #0007;padding:24px;overflow:auto;font-family:Georgia,serif;transform-origin:left;animation:cl-open .6s ease}
+.cl h2{font-size:28px;margin:12px 0}
+.cl input{width:100%;box-sizing:border-box;padding:12px;border:2px solid #102d4c;border-radius:6px;margin:10px 0;background:#fff}
+.cl a{display:block;border-left:6px solid #8b1e2d;background:#fff;margin:10px 0;padding:14px;box-shadow:0 2px 8px #0002;transition:transform .2s;color:#102d4c}
+.cl a:hover{transform:translateX(8px) rotate(-.4deg)}
+#cl-flip{position:fixed;inset:0;z-index:8999;pointer-events:none;background:linear-gradient(90deg,#e8dcbb,#fffaf0);transform-origin:left;animation:cl-turn .7s ease-in forwards}
+.cl-track{display:flex;gap:4px;margin:16px 0}
+.cl-track i{flex:1;height:10px;background:#ddd;transition:background .4s}
+.cl-track i.on{background:#8b1e2d}
+@keyframes cl-open{from{transform:perspective(1400px) rotateY(-80deg);opacity:0}}
+@keyframes cl-turn{from{transform:perspective(1600px) rotateY(0);opacity:.95}to{transform:perspective(1600px) rotateY(-100deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cl,#cl-flip{animation:none}#cl-flip{display:none}}
+</style>
+<script>
+(function(){
+var API='http://127.0.0.1:8000';
+function el(tag,text,parent){var e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function flip(){var old=document.getElementById('cl-flip');if(old)old.remove();var f=el('div','',document.body);f.id='cl-flip';setTimeout(function(){f.remove()},750)}
+function close(){var p=document.querySelector('.cl');if(p)p.remove()}
+function book(title){close();var p=el('div','',document.body);p.className='cl';el('button','Close',p).onclick=close;el('h2',title,p);return p}
+function search(title,path,hint){
+  var p=book(title),i=el('input','',p),out=el('div','',p),n=0;
+  i.placeholder=hint;i.focus();
+  i.onkeydown=function(e){
+    if(e.key!=='Enter'||i.value.trim().length<2)return;
+    var mine=++n;out.textContent='Searching GovInfo...';
+    fetch(API+path+'?q='+encodeURIComponent(i.value.trim()),{signal:AbortSignal.timeout(12000)})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(list){
+      if(mine!==n)return;
+      out.textContent=list.length?'':'Nothing found. Try fewer words.';
+      list.forEach(function(x){var a=el('a','',out);a.href=x.url;a.target='_blank';a.rel='noopener';el('strong',x.title,a);el('div',x.source+' | '+(x.date||''),a)});
+    }).catch(function(){if(mine===n)out.textContent='Search failed. Check that the backend is running and your API key is set.'});
+  };
+}
+var steps=[
+['Introduction','A member files the bill. It gets a number such as H.R. 1 or S. 1.','Many bills never move past this point.'],
+['Committee','Specialists hold hearings, amend the text (markup) and vote on reporting it.','Most bills die here.'],
+['First chamber floor','The House usually sets debate terms through its Rules Committee. The Senate often relies on unanimous consent.','It can fail the vote, or never be scheduled.'],
+['Second chamber','The other chamber considers it and may change it.','In the Senate, ending debate on most bills takes 60 votes (cloture).'],
+['Resolving differences','Both chambers must pass identical text, by trading amendments or using a conference committee.','No agreement means no law.'],
+['President','The President signs or vetoes. After 10 days (not counting Sundays) without a signature it becomes law, unless Congress has adjourned and blocked its return.','A veto needs two-thirds of both chambers to override.'],
+['Law','It receives a Public Law number and is later published in the Statutes at Large.','Courts can still review it.']];
+function journey(){
+  var p=book('How a bill moves'),k=0,track=el('div','',p),body=el('div','',p);track.className='cl-track';
+  steps.forEach(function(){el('i','',track)});
+  function show(){body.textContent='';el('h2',(k+1)+'. '+steps[k][0],body);el('p',steps[k][1],body);el('p','Watch out: '+steps[k][2],body);
+    [].forEach.call(track.children,function(c,j){c.className=j<=k?'on':''})}
+  el('button','Previous',p).onclick=function(){k=Math.max(0,k-1);flip();show()};
+  el('button','Next page',p).onclick=function(){k=Math.min(6,k+1);flip();show()};
+  show();
+}
+var bar=el('div','',document.body);bar.id='cl-bar';
+el('button','Find a bill',bar).onclick=function(){search('Bill finder','/api/find','Try: 1986 tax reform, then press Enter')};
+el('button','Bill journey',bar).onclick=journey;
+el('button','Rules',bar).onclick=function(){search('Rules and procedure','/api/rules','Try: cloture, then press Enter')};
+document.addEventListener('click',function(e){var b=e.target.closest('nav a,nav button,header a,header button');if(b)flip()},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+</script>
+<!-- CL-END -->
+<!-- CL4-START -->
+<script>
+(function(){
+function el(t,x,p){var e=document.createElement(t);if(x)e.textContent=x;p.appendChild(e);return e}
+function click(name){var b=[].find.call(document.querySelectorAll('header button,header a,main button'),function(n){return n.textContent.trim()===name});if(b)b.click()}
+function book(title){var o=document.querySelector('.cl');if(o)o.remove();var p=el('div','',document.body);p.className='cl';el('button','Close',p).onclick=function(){p.remove()};el('h2',title,p);return p}
+var places=[
+['Bills',null,'Bills and search',/bill|act|tax|search|hr ?\d/],
+['Bills','Vetoed','Vetoed bills',/veto/],
+['Bills','Became law','New laws',/law|passed|signed/],
+['People',null,'Members and scorecards',/member|senator|represent|score|liberal|conservative|party/],
+['People','Contact','Contact your representative',/complain|contact|write|letter|problem/],
+['Ask',null,'Ask the AI',/ask|explain|why|how|what/],
+['Learn',null,'Learn how Congress works',/learn|rule|process|filibuster|committee/],
+['Learn','Today','Schedule and live video',/live|video|schedule|today|when|watch|session/]];
+function go(x){var o=document.querySelector('.cl');if(o)o.remove();click(x[0]);if(x[1])setTimeout(function(){click(x[1])},600)}
+function guide(){var p=book('Take me there'),i=el('input','',p),out=el('div','',p);i.placeholder='Say it your way, such as: I have a complaint';
+ i.oninput=function(){out.textContent='';var q=i.value.toLowerCase(),hits=places.filter(function(x){return x[3].test(q)}).reverse();
+  (hits.length?hits:places).forEach(function(x){var a=el('a',x[2],out);a.href='#';a.onclick=function(e){e.preventDefault();go(x)}})};i.oninput();i.focus()}
+function about(){var p=book('About CivicLens');
+ ['CivicLens helps you follow the US Congress in plain English.','Bill and member records come from Congress.gov, rules searches from GovInfo, and voting scores from Voteview.','It is an independent project, not an official government website. It cannot deliver messages to Congress for you.','AI answers can be wrong. Check important facts at the official source.'].forEach(function(t){el('p',t,p)})}
+var bar=document.getElementById('cl-bar');if(!bar){bar=el('div','',document.body);bar.id='cl-bar'}
+el('button','Take me there',bar).onclick=guide;el('button','About',bar).onclick=about;
+})();
+</script>
+<!-- CL4-END -->
+<!-- CL7-START -->
+<style>
+.jw{position:fixed;inset:0;z-index:9500;background:#0b1f36ee;display:flex;align-items:center;justify-content:center;padding:16px;animation:jin .4s}
+.jbox{width:min(980px,100%);max-height:94vh;overflow:auto;background:#fffaf0;border-radius:14px;border-top:10px solid #c9a227;display:grid;grid-template-columns:230px 1fr}
+.jside{background:#102d4c;padding:18px}.jside button{display:block;width:100%;color:#cdd8e6;padding:10px;border-left:4px solid #35527a}
+.jside button.on{color:#fff;border-color:#c9a227;background:#1d416a}
+.jmain{padding:28px;font-family:Georgia,serif;color:#1c1c1c}.jmain h2{font-size:34px;margin:8px 0}
+.jroad{position:relative;height:8px;background:#e3dccb;margin:50px 20px 30px;border-radius:8px}.jroad i{position:absolute;left:0;top:0;height:100%;background:#8b1e2d;transition:width .6s}
+.jdoc{position:absolute;top:-40px;width:44px;margin-left:-22px;height:52px;background:#fff;border:2px solid #102d4c;font:700 11px Georgia;text-align:center;padding-top:16px;transition:left .6s,rotate .6s;box-shadow:4px 4px 0 #e3d6b4}
+.jwarn{background:#fbeaea;border-left:5px solid #8b1e2d;padding:14px;margin:16px 0}
+.jnav button{border:2px solid #102d4c;border-radius:30px;padding:9px 18px;margin:0 8px 8px 0;color:#102d4c}
+@keyframes jin{from{opacity:0;scale:.96}}
+@media(max-width:700px){.jbox{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+var S=[['Introduction','A member files the bill and it gets a number.','Many bills go no further.'],
+['Committee','Members hold hearings and rewrite the text in a markup.','Most bills stop here.'],
+['First chamber','The full House or Senate debates, amends and votes.','It can be voted down or never scheduled.'],
+['Second chamber','The other chamber takes it up and may change it.','Most Senate bills need 60 votes to end debate.'],
+['Matching texts','Both chambers must pass identical wording.','No agreement means no law.'],
+['President','The President signs or vetoes.','Overriding a veto takes two-thirds of both chambers.'],
+['Law','The bill receives a Public Law number.','Courts can still review it.']];
+function el(t,c,x,p){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;p.appendChild(e);return e}
+function show(){
+ var k=0,timer,w=el('div','jw','',document.body),box=el('div','jbox','',w),side=el('div','jside','',box),main=el('div','jmain','',box);
+ var no=el('div','','',main),title=el('h2','','',main),text=el('p','','',main),road=el('div','jroad','',main),fill=el('i','','',road),doc=el('div','jdoc','H.R.',road),warn=el('div','jwarn','',main),nav=el('div','jnav','',main);
+ var tabs=S.map(function(s,i){var b=el('button','',(i+1)+'. '+s[0],side);b.onclick=function(){go(i)};return b});
+ function go(i){k=Math.max(0,Math.min(6,i));no.textContent='Stage '+(k+1)+' of 7';title.textContent=S[k][0];text.textContent=S[k][1];warn.textContent='Where it can stall: '+S[k][2];fill.style.width=doc.style.left=(k/6*100)+'%';doc.style.rotate=(k%2?6:-6)+'deg';tabs.forEach(function(b,j){b.className=j===k?'on':''})}
+ function close(){clearInterval(timer);w.remove();document.removeEventListener('keydown',key)}
+ function key(e){if(e.key==='Escape')close();if(e.key==='ArrowRight')go(k+1);if(e.key==='ArrowLeft')go(k-1)}
+ el('button','','Back',nav).onclick=function(){go(k-1)};
+ el('button','','Next',nav).onclick=function(){go(k+1)};
+ el('button','','Play the journey',nav).onclick=function(){clearInterval(timer);go(0);timer=setInterval(function(){if(k===6)clearInterval(timer);else go(k+1)},2500)};
+ el('button','','Close',nav).onclick=close;
+ document.addEventListener('keydown',key);go(0);
+}
+[].forEach.call(document.querySelectorAll('#cl-bar button'),function(b){if(b.textContent==='Bill journey')b.onclick=show});
+})();
+</script>
+<!-- CL7-END -->
+</body>
+</html>
